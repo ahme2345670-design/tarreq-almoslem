@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<widget id="com.tariq.almuslim" version="0.1.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
+<widget id="com.tariq.almuslim" version="1.1.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- يبنيه ملف .github/workflows/build.yml -->
   <name>طريق المسلم</name>
   <description>أذكار المسلم وعباداته اليومية</description>

@@ -80,6 +80,14 @@ body.reading #app{padding:calc(env(safe-area-inset-top) + 6px) 6px calc(env(safe
 .ctl .rbar{display:block}.rbar .pager{position:static;background:none;padding:0}
 .reading .sheet{bottom:8px;z-index:8}.reading #toast{bottom:40px}
 .flow .num{position:relative}.flow .num::after{content:'';position:absolute;inset:-9px}
+/* ===== ثيمات المواسم ===== */
+:root[data-season=pre],:root[data-season=ramadan]{--bg:#170F33;--card:#271B4F;--act:#43307A;--gold:#F0B94A;--goldt:#F6C964;--line:rgba(246,201,100,.24)}
+:root[data-season=eid]{--bg:#062A26;--card:#0E403A;--act:#176057;--gold:#E8C25A;--goldt:#F0CF72;--line:rgba(240,207,114,.24)}
+:root[data-season=pre][data-theme=day],:root[data-season=ramadan][data-theme=day]{--bg:#F6F1FB;--card:#FFFFFF;--act:#E9E0F7;--goldt:#7A4E05;--line:rgba(67,48,122,.22)}
+:root[data-season=eid][data-theme=day]{--bg:#F0F8F4;--card:#FFFFFF;--act:#DCEFE7;--goldt:#6E560C;--line:rgba(23,96,87,.22)}
+.decor{display:block;width:100%;max-width:440px;margin:-12px auto 0;fill:none;stroke:var(--goldt);stroke-width:1.4}
+.decor .glow{fill:var(--gold);stroke:none}.decor circle.glow{animation:glow 2.6s ease-in-out infinite alternate}@keyframes glow{from{opacity:.35}}
+.feast{text-align:center;border-color:var(--gold)}.feast h2{color:var(--goldt)}.feast .big{display:block;font-size:2.2rem}
 </style>
 </head>
 <body>
@@ -119,7 +127,7 @@ const Store={db:null,
  set(k,v){return new Promise(ok=>{if(!this.db)return ok(false);try{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false);}catch(e){ok(false);}});}};
 const DEF={v:1,ts:0,theme:'auto',fs:1,lh:1,sound:false,vibrate:true,loc:null,method:'egypt',asr:1,offsets:{fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0},hadj:0,decl:0,
  notif:{on:false,am:{on:true,mode:'rel',time:'06:00',off:20},pm:{on:true,mode:'rel',time:'16:00',off:20},text:'حان وقت الأذكار',tone:'default',prayers:{fajr:'short',dhuhr:'short',asr:'short',maghrib:'short',isha:'short'}},
- day:'',prog:{},favs:[],tasbih:{phrase:'',count:0,target:33,total:0,custom:[]},last:null,reciter:'Alafasy_128kbps',perPage:0,marks:[],wird:{type:'ayat',n:20,surah:18,read:0,done:false},history:[]};
+ day:'',prog:{},favs:[],tasbih:{phrase:'',count:0,target:33,total:0,custom:[]},last:null,reciter:'Alafasy_128kbps',perPage:0,marks:[],wird:{type:'ayat',n:20,surah:18,read:0,done:false},history:[],season:'auto',khatma:{y:0,done:[]}};
 let S=structuredClone(DEF);
 /* يقبل فقط القيم المطابقة لنوع القيمة الافتراضية */
 function merge(def,v){if(def===null)return v===null||(typeof v==='object'&&v)?v:null;
@@ -280,7 +288,8 @@ function catProgress(ids){let t=0,d=0;ids.forEach(i=>{t+=CATS.get(i).items.lengt
 const V={};
 V.home=()=>{const np=nextPrayer(),t=timesFor(),period=t&&t.asr&&Date.now()>t.asr||(!t&&new Date().getHours()>=15)?'masaa':'sabah',c=CATS.get(period),d=catDone(period),w=S.wird;
  const wp=w.type==='ayat'?Math.min(100,w.read/w.n*100):(w.done?100:0);
- app().innerHTML=`<div class="hero"><h1>طريق المسلم</h1><div>${hText(new Date())}</div><div class="muted">${new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())}</div></div>
+ app().innerHTML=`${season()?decor():''}<div class="hero"><h1>طريق المسلم</h1><div>${hText(new Date())}</div><div class="muted">${new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())}</div></div>
+ ${seasonCards()}
  <div class="card"><div class="row"><span class="grow"><b>${c.name}</b></span><span>${d} / ${c.items.length}</span></div>${bar(d/c.items.length*100)}
  <div class="row" style="margin-top:12px" data-act="go" data-to="prayers">${np?`<span class="grow">الصلاة القادمة: <b>${PN[np.k]}</b> ${fmtT(np.at)}</span><b id="cd" data-at="${+np.at}">${countdown(np.at)}</b>`:'<button class="grow" data-act="go" data-to="prayers">حدّد موقعك لعرض مواقيت الصلاة</button>'}</div>
  <div class="row" style="margin-top:12px" data-act="go" data-to="quran"><span class="grow">الورد اليومي</span><span>${w.type==='ayat'?`${w.read} / ${w.n} آية`:`سورة ${SURAHS[w.surah-1][1]}${w.done?' ✓':''}`}</span></div>${bar(wp)}</div>
@@ -439,6 +448,37 @@ V.calendar=()=>{let h=hijri(new Date());if(!h){app().innerHTML=head('التقو�
  <div class="cal">${['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'].map(d=>`<div class="h">${d}</div>`).join('')}${'<span></span>'.repeat(first.getDay())}${days.map(d=>{const x=hijri(d),ev=EVENTS.some(e=>e[0]===x.m&&e[1]===x.d);return`<div class="${dayKey(d)===today?'td':''} ${ev?'ev':''}"><b>${x.d}</b><small>${d.getDate()}/${d.getMonth()+1}</small></div>`;}).join('')}</div>
  <label>تعديل لمطابقة الرؤية المحلية<select data-change="hadj">${[-2,-1,0,1,2].map(v=>`<option value="${v}" ${S.hadj===v?'selected':''}>${v>0?'+':''}${v} يوم</option>`).join('')}</select></label>
  <h3>المناسبات القادمة</h3>${upcoming().map(e=>`<div class="card"><div class="row"><b class="grow">${e.name}</b><span>${e.in?'بعد '+e.in+' يومًا':'اليوم'}</span></div><div class="muted">${e.desc} — ${new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'long',year:'numeric'}).format(e.date)}</div></div>`).join('')}`;};
+/* ===== المواسم: قبل رمضان (من نصف شعبان)، رمضان، العيدان ===== */
+function season(){if(S.season==='off')return null;if(['pre','ramadan','eid'].includes(S.season))return S.season;
+ const h=hijri(new Date());if(!h)return null;
+ if(h.m===8&&h.d>=15)return 'pre';if(h.m===9)return 'ramadan';if((h.m===10&&h.d<=3)||(h.m===12&&h.d>=10&&h.d<=13))return 'eid';return null;}
+function daysToRamadan(){const n=new Date();for(let i=0;i<=60;i++){const h=hijri(addDays(n,i));if(h&&h.m===9&&h.d===1)return i;}return null;}
+/* ثلاثون وردًا متقاربة الطول تُحسب من نص المصحف نفسه؛ ليست حدود الأجزاء المعتمدة */
+let _parts=null;
+function parts(){if(_parts)return _parts;if(!QURAN)return null;const all=[];let total=0;
+ QURAN.forEach((s,i)=>s.verses.forEach(v=>{total+=v.text.length;all.push([i+1,v.id,total]);}));
+ const out=[];let from=0;for(let d=1;d<=30;d++){let to=from;while(to<all.length-1&&all[to][2]<total*d/30)to++;if(d===30)to=all.length-1;out.push([all[from],all[to]]);from=to+1;}
+ return _parts=out;}
+const LANTERN=(x,l,s)=>`<g transform="translate(${x} 0)"><path d="M0 0v${l}" /><g transform="translate(0 ${l}) scale(${s})"><path d="M-4 4h8M-9 12Q0 2 9 12zM-9 12l-3 14 5 12h14l5-12-3-14M-7 38h14M0 12v26M-12 26h24"/><circle class="glow" cx="0" cy="25" r="4"/></g></g>`;
+const STAR=(x,y,r)=>`<path class="glow" d="M${x} ${y-r}l${r*.3} ${r*.7} ${r*.7} ${r*.3}-${r*.7} ${r*.3}-${r*.3} ${r*.7}-${r*.3}-${r*.7}-${r*.7}-${r*.3} ${r*.7}-${r*.3}z"/>`;
+const decor=()=>`<svg class="decor" viewBox="0 0 360 92" aria-hidden="true">${LANTERN(30,18,1)}${LANTERN(72,4,.7)}${LANTERN(330,30,1)}${LANTERN(288,8,.7)}<path class="glow" d="M188 14a26 26 0 1 0 18 44 21 21 0 1 1-18-44z"/>${STAR(214,30,9)}${STAR(130,40,5)}${STAR(246,62,4)}${STAR(108,14,3)}</svg>`;
+const place=a=>`${SURAHS[a[0]-1][1]} ${a[1]}`;
+function khatma(){const h=hijri(new Date()),y=h?h.y:0;if(S.khatma.y!==y&&h?.m===9){S.khatma={y,done:[]};save();}return S.khatma;}
+function seasonCards(){const s=season();if(!s)return'';const h=hijri(new Date());
+ if(s==='eid')return `<div class="card feast"><h2>عيد مبارك</h2><div>تقبّل الله منا ومنكم</div></div>`;
+ if(s==='pre'){const n=daysToRamadan();return `<div class="card feast"><h2>${n?`باقي على رمضان ${n===1?'يوم واحد':n===2?'يومان':n<=10?n+' أيام':n+' يومًا'}`:'رمضان قرّب'}</h2><div class="muted">الموعد تقديري وقد يختلف يومًا حسب الرؤية (يُعدَّل من الإعدادات)</div></div>`;}
+ const day=h?.m===9?h.d:1,now=Date.now(),t=timesFor(0);let timer='<button data-act="go" data-to="prayers">حدّد موقعك لعدّاد الإفطار والسحور</button>';
+ if(t){let at=t.fajr,l='باقي على الفجر (نهاية السحور)';
+  if(at&&now>=at){at=t.maghrib;l='باقي على الإفطار';if(at&&now>=at){at=timesFor(1).fajr;l='باقي على الفجر (نهاية السحور)';}}
+  if(at)timer=`<div>${l}</div><b class="big" data-at="${+at}">${countdown(at)}</b><div class="muted">${fmtT(at)}</div>`;}
+ const p=parts(),k=khatma(),i=Math.min(day,30)-1;let kh='';
+ if(p){const [a,b]=p[i],done=k.done.includes(i+1);
+  kh=`<div class="card"><div class="row"><b class="grow">ختمة رمضان — ورد اليوم ${i+1}</b><span>${k.done.length} / 30</span></div>${bar(k.done.length/30*100)}
+  <p>من ${place(a)} إلى ${place(b)}</p><div class="row"><button data-act="go" data-to="surah/${a[0]}/${a[1]}">ابدأ القراءة</button><button class="${done?'gold':''}" data-act="kdone" data-d="${i+1}">${done?'✓ قرأته':'علّم أنك قرأته'}</button></div>
+  <div class="muted">تقسيم تلقائي على 30 يومًا بأطوال متقاربة، وليس حدود الأجزاء المعتمدة.</div></div>`;}
+ return `<div class="card feast"><h2>رمضان كريم</h2><div class="muted">اليوم ${day} من رمضان</div>${timer}</div>${kh}`;}
+function seasonSettings(){return `<div class="card"><label>ثيم المواسم</label>${sel('season',S.season,[['auto','تلقائي (يبدأ من نصف شعبان)'],['off','إيقاف'],['pre','معاينة: قبل رمضان'],['ramadan','معاينة: رمضان'],['eid','معاينة: العيد']])}
+ <label>تعديل التاريخ الهجري حسب الرؤية</label>${sel('hadj',S.hadj,[-2,-1,0,1,2].map(v=>[v,(v>0?'+':'')+v+' يوم']))}</div>`;}
 /* ===== الإشعارات وجسر Cordova ===== */
 const LN=()=>window.cordova?.plugins?.notification?.local;
 function planned(){const out=[],n=S.notif,now=Date.now();if(!n.on)return out;
@@ -471,6 +511,7 @@ V.settings=()=>{const n=S.notif;
  <div class="card"><label>المظهر</label>${sel('theme',S.theme,[['auto','تلقائي حسب النظام'],['night','ليلي'],['day','نهاري']])}
  <label>حجم الخط</label>${sel('fs',S.fs,[[0,'صغير'],[1,'متوسط'],[2,'كبير'],[3,'كبير جدًا']])}<label>تباعد الأسطر</label>${sel('lh',S.lh,[[0,'متقارب'],[1,'متوسط'],[2,'واسع']])}
  ${chk('sound',S.sound,'صوت خفيف عند العد')}${chk('vibrate',S.vibrate,'اهتزاز عند العد')}</div>
+ ${seasonSettings()}
  <h3>التنبيهات</h3>${notifState?`<div class="note">${notifState}</div>`:''}<div class="card">${chk('non',n.on,'تشغيل التنبيهات')}
  ${LN()?'':'<div class="muted">في المتصفح تعمل التنبيهات والتطبيق مفتوح فقط. التنبيه والتطبيق مغلق يتطلب نسخة أندرويد.</div>'}
  <label>نص تنبيه الأذكار<input value="${esc(n.text)}" data-change="ntext" maxlength="120"></label><label>النغمة</label>${sel('tone',n.tone,[['default','نغمة النظام'],['soft','هادئة (sounds/soft.mp3)']])}</div>
@@ -486,10 +527,10 @@ V.settings=()=>{const n=S.notif;
 
 /* ===== التطبيق ===== */
 function applyLook(){const r=document.documentElement,dark=matchMedia('(prefers-color-scheme: dark)').matches,t=S.theme==='auto'?(dark?'night':'day'):S.theme;
- r.dataset.theme=t;r.style.setProperty('--fs',[.9,1,1.18,1.38][S.fs]??1);r.style.setProperty('--lh',[1.8,2.1,2.5][S.lh]??2.1);}
+ r.dataset.theme=t;const se=season();if(se)r.dataset.season=se;else delete r.dataset.season;r.style.setProperty('--fs',[.9,1,1.18,1.38][S.fs]??1);r.style.setProperty('--lh',[1.8,2.1,2.5][S.lh]??2.1);}
 let lastHash=null;
 function render(){const h=location.hash.slice(1)||'home',[v,a,b]=h.split('/');const keep=h===lastHash?scrollY:0;lastHash=h;
- const reading=v==='surah'&&!!QURAN&&!!SURAHS[+a-1];document.body.classList.toggle('reading',reading);if(!reading)document.body.classList.remove('ctl');
+ applyLook();const reading=v==='surah'&&!!QURAN&&!!SURAHS[+a-1];document.body.classList.toggle('reading',reading);if(!reading)document.body.classList.remove('ctl');
  if(v!=='qibla')stopCompass();if(v!=='surah'||(PL&&+a!==PL.s))stopAudio();
  try{(V[v]||V.home)(a,b);}catch(e){console.error(e);app().innerHTML=head('حدث خطأ')+'<div class="note">تعذر عرض هذه الشاشة. ارجع وحاول مرة أخرى.</div>';}
  scrollTo(0,keep);
@@ -528,6 +569,7 @@ const ACT={
  gps(){const fail=()=>toast('تعذر تحديد الموقع (رُفض الإذن أو GPS معطل). اختر مدينة يدويًا، أو فعّل الموقع من إعدادات النظام.');if(!navigator.geolocation)return fail();toast('جارٍ تحديد الموقع…');
   navigator.geolocation.getCurrentPosition(p=>{setLoc({name:'موقعي الحالي',lat:p.coords.latitude,lng:p.coords.longitude,tz:null});},fail,{timeout:15000,maximumAge:600000});},
  coords(){const a=parseFloat($('#lat').value),b=parseFloat($('#lng').value);if(!(Math.abs(a)<=90&&Math.abs(b)<=180))return toast('إحداثيات غير صحيحة');setLoc({name:`${a.toFixed(3)}، ${b.toFixed(3)}`,lat:a,lng:b,tz:null});},
+ kdone(el){const k=khatma(),d=+el.dataset.d;k.done=k.done.includes(d)?k.done.filter(x=>x!==d):[...k.done,d];save();render();},
  mon(el){calOff+=+el.dataset.v;render();},
  export(){const t=JSON.stringify({app:'tariq-almuslim',v:1,state:S}),box=$('#exp');box.style.display='block';box.value=t;box.select();
   if(!window.cordova){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='tariq-backup-'+dayKey()+'.json';a.click();}else share(t);},
@@ -538,7 +580,7 @@ function setLoc(l){S.loc=l;save();reschedule();render();}
 const CH={
  theme:v=>S.theme=v,fs:v=>S.fs=+v,lh:v=>S.lh=+v,sound:(v,e)=>S.sound=e.checked,vibrate:(v,e)=>S.vibrate=e.checked,
  method:v=>S.method=v,asr:v=>S.asr=+v,off:(v,e)=>S.offsets[e.dataset.k]=Math.max(-60,Math.min(60,+v||0)),
- city:v=>{if(v!=='')S.loc={...CITIES[+v]};},hadj:v=>S.hadj=+v,decl:v=>S.decl=Math.max(-40,Math.min(40,+v||0)),
+ city:v=>{if(v!=='')S.loc={...CITIES[+v]};},hadj:v=>S.hadj=+v,season:v=>S.season=v,decl:v=>S.decl=Math.max(-40,Math.min(40,+v||0)),
  non:(v,e)=>{S.notif.on=e.checked;if(e.checked)setTimeout(askNotif,0);},ntext:v=>S.notif.text=v,tone:v=>S.notif.tone=v,pmode:(v,e)=>S.notif.prayers[e.dataset.k]=v,
  'slot.on':(v,e)=>S.notif[e.dataset.k].on=e.checked,'slot.mode':(v,e)=>S.notif[e.dataset.k].mode=v,'slot.off':(v,e)=>S.notif[e.dataset.k].off=Math.max(0,+v||0),'slot.time':(v,e)=>{if(v)S.notif[e.dataset.k].time=v;},
  reciter:v=>{S.reciter=v;if(PL)setTimeout(()=>{if(PL)playFrom(PL.s,PL.a);},0);},perPage:v=>S.perPage=+v,
@@ -562,7 +604,7 @@ document.addEventListener('deviceready',()=>{document.addEventListener('resume',
  LN()?.on?.('click',n=>go(n.title==='أذكار الصباح'?'cat/sabah':n.title==='أذكار المساء'?'cat/masaa':'prayers'));reschedule();});
 addEventListener('hashchange',render);
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyLook);
-setInterval(()=>{if(rollDay())render();const c=$('#cd');if(c){if(+c.dataset.at<=Date.now())render();else c.textContent=countdown(+c.dataset.at);}},1000);
+setInterval(()=>{if(rollDay())render();const cs=[...document.querySelectorAll('[data-at]')];if(cs.some(c=>+c.dataset.at<=Date.now()))render();else cs.forEach(c=>c.textContent=countdown(+c.dataset.at));},1000);
 (async()=>{await load();rollDay();applyLook();
  $('nav').innerHTML=[['home','home','الأذكار'],['search','search','البحث'],['tasbih','beads','السبحة'],['settings','gear','الإعدادات']].map(([to,ic,l])=>`<button data-act="go" data-to="${to}">${IC[ic]}<span>${l}</span></button>`).join('');
  render();reschedule();document.fonts?.ready.then(relayout);
