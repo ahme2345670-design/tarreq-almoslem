@@ -13,11 +13,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: tariq-al-muslim-apk
-          run-id: 52446875035
+          run-id: 52525332623
           github-token: ${{ github.token }}
-      - name: Create release with the tested APK
+      - name: Publish as a test release (the download page is not changed)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum tariq-al-muslim.apk
-          gh release create v1.0 tariq-al-muslim.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "طريق المسلم 1.0" --notes "نسخة أندرويد من تطبيق طريق المسلم."
+          gh release create v1.1 tariq-al-muslim.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "طريق المسلم 1.1 (تجريبية)" --notes "ثيم رمضان والعيد."
