@@ -1,0 +1,112 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Prepare project
+        run: |
+          npm install -g cordova@13
+          cordova create build com.tariq.almuslim TariqAlMuslim
+          rm -rf build/www/*
+          cp "$GITHUB_WORKSPACE/app/index.html" build/www/index.html
+          cp "$GITHUB_WORKSPACE/app/config.xml" build/config.xml
+          base64 -d > build/icon.png <<'ICON'
+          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
+          vf0/Wj6cCPGG0+wAAAAASUVORK5CYII=
+          ICON
+          cd build
+          cordova platform add android@15
+      - name: Build (with notifications if possible)
+        run: |
+          cd build
+          if cordova plugin add cordova-plugin-local-notification && cordova build android --debug -- --packageType=apk; then
+            echo "Notifications: INCLUDED" >> "$GITHUB_STEP_SUMMARY"
+          else
+            cordova plugin remove cordova-plugin-local-notification || true
+            cordova platform remove android
+            cordova platform add android@15
+            cordova build android --debug -- --packageType=apk
+            echo "Notifications: NOT included (plugin failed to build)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          cp platforms/android/app/build/outputs/apk/debug/app-debug.apk ../tariq-al-muslim.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tariq-al-muslim-apk
+          path: tariq-al-muslim.apk

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget id="com.tariq.almuslim" version="0.1.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- يبنيه ملف .github/workflows/build.yml -->
+  <name>طريق المسلم</name>
+  <description>أذكار المسلم وعباداته اليومية</description>
+  <content src="index.html" />
+  <icon src="icon.png" />
+  <access origin="https://everyayah.com" />
+  <preference name="AndroidWindowSplashScreenBackground" value="#0A1630" />
+  <preference name="BackgroundColor" value="#ff0A1630" />
+  <plugin name="cordova-plugin-geolocation">
+    <variable name="GPS_REQUIRED" value="false" />
+  </plugin>
+  <plugin name="cordova-plugin-vibration" />
+  <platform name="android">
+    <config-file target="AndroidManifest.xml" parent="/manifest">
+      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+      <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+      <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+      <uses-permission android:name="android.permission.VIBRATE" />
+      <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+      <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    </config-file>
+  </platform>
+</widget>
