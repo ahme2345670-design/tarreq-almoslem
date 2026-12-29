@@ -1,0 +1,23 @@
+name: Publish APK release
+on:
+  push:
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tariq-al-muslim-apk
+          run-id: 52446875035
+          github-token: ${{ github.token }}
+      - name: Create release with the tested APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum tariq-al-muslim.apk
+          gh release create v1.0 tariq-al-muslim.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "طريق المسلم 1.0" --notes "نسخة أندرويد من تطبيق طريق المسلم."

@@ -1,6 +1,7 @@
 name: Build APK
 on:
   push:
+    paths: ['app/**', '.github/workflows/build.yml']
   workflow_dispatch:
 jobs:
   apk:
