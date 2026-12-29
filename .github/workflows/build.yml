@@ -107,6 +107,24 @@ jobs:
             echo "Notifications: NOT included (plugin failed to build)" >> "$GITHUB_STEP_SUMMARY"
           fi
           cp platforms/android/app/build/outputs/apk/debug/app-debug.apk ../tariq-al-muslim.apk
+      - name: Sign with the permanent key (only if the secrets exist)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "Signature: temporary debug key (secrets not set)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cd build
+          cordova build android --release -- --packageType=apk
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key.jks"
+          "$TOOLS/zipalign" -f -p 4 platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/key.jks" --ks-key-alias tariq --ks-pass env:KEYSTORE_PASSWORD --out ../tariq-al-muslim.apk "$RUNNER_TEMP/aligned.apk"
+          "$TOOLS/apksigner" verify ../tariq-al-muslim.apk
+          rm "$RUNNER_TEMP/key.jks"
+          echo "Signature: permanent key" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: tariq-al-muslim-apk
