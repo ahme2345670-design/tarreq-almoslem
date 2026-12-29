@@ -119,7 +119,13 @@ jobs:
           cd build
           cordova build android --release -- --packageType=apk
           TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key.jks"
+          CLEAN=$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]"')
+          CLEAN=${CLEAN#KEYSTORE_B64}
+          echo "Key text length: ${#CLEAN}"
+          if ! printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/key.jks"; then
+            echo "::error::KEYSTORE_B64 is incomplete or has extra text"
+            exit 1
+          fi
           "$TOOLS/zipalign" -f -p 4 platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
           "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/key.jks" --ks-key-alias tariq --ks-pass env:KEYSTORE_PASSWORD --out ../tariq-al-muslim.apk "$RUNNER_TEMP/aligned.apk"
           "$TOOLS/apksigner" verify ../tariq-al-muslim.apk
