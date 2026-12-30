@@ -6,6 +6,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -97,16 +99,39 @@ jobs:
       - name: Build (with notifications if possible)
         run: |
           cd build
-          if cordova plugin add cordova-plugin-local-notification && cordova build android --debug -- --packageType=apk; then
+          BUILD_TYPE=debug
+          if [ "$HAS_KEYSTORE" = "true" ]; then BUILD_TYPE=release; fi
+          if cordova plugin add cordova-plugin-local-notification && cordova build android --$BUILD_TYPE -- --packageType=apk; then
             echo "Notifications: INCLUDED" >> "$GITHUB_STEP_SUMMARY"
           else
             cordova plugin remove cordova-plugin-local-notification || true
             cordova platform remove android
             cordova platform add android@15
-            cordova build android --debug -- --packageType=apk
+            cordova build android --$BUILD_TYPE -- --packageType=apk
             echo "Notifications: NOT included (plugin failed to build)" >> "$GITHUB_STEP_SUMMARY"
           fi
-          cp platforms/android/app/build/outputs/apk/debug/app-debug.apk ../tariq-al-muslim.apk
+          if [ "$BUILD_TYPE" = "debug" ]; then
+            cp platforms/android/app/build/outputs/apk/debug/app-debug.apk ../tariq-al-muslim.apk
+            echo "Signing: NOT signed (add KEYSTORE_BASE64 etc. as repo secrets to enable release signing)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            cp platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk ../tariq-al-muslim-unsigned.apk
+          fi
+      - name: Sign release APK
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "${BT}zipalign" -v -p 4 tariq-al-muslim-unsigned.apk tariq-al-muslim-aligned.apk
+          "${BT}apksigner" sign --ks release.keystore --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
+            --out tariq-al-muslim.apk tariq-al-muslim-aligned.apk
+          rm -f release.keystore tariq-al-muslim-unsigned.apk tariq-al-muslim-aligned.apk
+          echo "Signing: release-signed with repo keystore" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: tariq-al-muslim-apk
