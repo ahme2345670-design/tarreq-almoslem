@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob: gap: https://ssl.gstatic.com; media-src https://everyayah.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob: gap: https://ssl.gstatic.com; media-src https://everyayah.com; connect-src 'self' https://ahme2345670-design.github.io">
 <meta name="theme-color" content="#0A1630">
 <title>طريق المسلم</title>
 <style>
@@ -610,6 +610,124 @@ setInterval(()=>{if(rollDay())render();const cs=[...document.querySelectorAll('[
  render();reschedule();document.fonts?.ready.then(relayout);
  /* cordova.js متاح داخل تطبيق أندرويد فقط */
  if(location.protocol==='https:'&&location.hostname==='localhost'){const s=document.createElement('script');s.src='cordova.js';document.head.append(s);}
+})();
+</script>
+<script>
+/* ===== تنبيه النسخة الجديدة =====
+   التطبيق بيسأل على version.json في جذر الموقع (نسخة + ملاحظات + لينك الـ APK)
+   ولو النسخة المنشورة أحدث من اللي هنا بيظهر شريط: فيه نسخة جديدة متاحة.
+   عشان تنزّل إصدار جديد: عدّل السطر APP_VERSION تحت ده بس، وعدّل version.json.
+   لو النت واقف أو الطلب فشل، مفيش أي رسالة ولا أي تعطيل للتطبيق. */
+(function () {
+  var APP_VERSION = '1.1';   // ← النسخة الحالية للتطبيق (عدّل هنا فقط)
+  var VURL = 'https://ahme2345670-design.github.io/tarreq-almoslem/version.json';
+  var KEY = 'tm.hiddenVer';  // آخر نسخة اتقفل شريطها
+
+  function num(v) {
+    var p = String(v == null ? '' : v).trim().split('.');
+    var n = 0;
+    for (var i = 0; i < 3; i++) n = n * 100 + (parseInt(p[i], 10) || 0);
+    return n;
+  }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  function close() {
+    var b = document.getElementById('updBar');
+    if (!b) return;
+    b.style.transform = 'translateY(-120%)';
+    b.style.opacity = '0';
+    setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 220);
+  }
+
+  function show(v) {
+    if (document.getElementById('updBar')) return;
+    var apk = v.apkUrl || 'https://github.com/ahme2345670-design/tarreq-almoslem/releases/latest';
+    var bar = document.createElement('div');
+    bar.id = 'updBar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'تنبيه تحديث');
+    bar.setAttribute('dir', 'rtl');
+    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:8;max-width:720px;margin:0 auto;' +
+      'padding:calc(env(safe-area-inset-top) + 10px) 12px 12px;background:var(--card);color:var(--tx);' +
+      'border-bottom:2px solid var(--gold);border-radius:0 0 18px 18px;box-shadow:0 8px 24px rgba(0,0,0,.45);' +
+      'font-family:var(--ui);text-align:right;transform:translateY(-120%);opacity:0;' +
+      'transition:transform .25s ease,opacity .25s ease';
+
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:flex-start;gap:8px';
+    var txt = document.createElement('div');
+    txt.style.cssText = 'flex:1;min-width:0';
+    var t1 = document.createElement('div');
+    t1.textContent = 'فيه نسخة جديدة متاحة';
+    t1.style.cssText = 'font-weight:700;font-size:1.05rem;color:var(--goldt)';
+    var t2 = document.createElement('div');
+    t2.textContent = 'النسخة ' + String(v.version) + (v.date ? ' · ' + String(v.date) : '') +
+      ' (اللي عندك ' + APP_VERSION + ')';
+    t2.style.cssText = 'font-size:.85rem;color:var(--tx2);margin-top:2px';
+    txt.appendChild(t1); txt.appendChild(t2);
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'إغلاق');
+    x.textContent = '✕';
+    x.style.cssText = 'min-width:40px;min-height:40px;background:none;border:1px solid var(--line);border-radius:12px;padding:0;font-size:1rem;line-height:1';
+    x.addEventListener('click', function () { lsSet(KEY, String(v.version)); close(); });
+    head.appendChild(txt); head.appendChild(x);
+    bar.appendChild(head);
+
+    if (Array.isArray(v.notes) && v.notes.length) {
+      var ul = document.createElement('ul');
+      ul.style.cssText = 'margin:8px 0 0;padding-inline-start:18px;font-size:.88rem;line-height:1.8;color:var(--tx)';
+      v.notes.slice(0, 3).forEach(function (n) {
+        var li = document.createElement('li');
+        li.textContent = String(n);
+        ul.appendChild(li);
+      });
+      bar.appendChild(ul);
+    }
+
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;margin-top:10px;align-items:center';
+    var a = document.createElement('a');
+    a.href = apk;
+    a.target = '_system';
+    a.rel = 'noopener';
+    a.textContent = 'نزّل التحديث';
+    a.style.cssText = 'flex:1;text-align:center;text-decoration:none;background:var(--gold);color:#0A1630;' +
+      'font-weight:700;border-radius:14px;padding:12px 14px;min-height:48px;display:flex;align-items:center;justify-content:center';
+    a.addEventListener('click', function () { lsSet(KEY, String(v.version)); });
+    row.appendChild(a);
+    bar.appendChild(row);
+
+    var link = document.createElement('div');
+    link.textContent = apk;
+    link.style.cssText = 'margin-top:6px;font-size:.68rem;direction:ltr;text-align:left;word-break:break-all;' +
+      'color:var(--tx2);user-select:all;-webkit-user-select:all';
+    bar.appendChild(link);
+
+    document.body.appendChild(bar);
+    requestAnimationFrame(function () { bar.style.transform = 'translateY(0)'; bar.style.opacity = '1'; });
+  }
+
+  function check() {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) {} } }, 8000);
+    try {
+      fetch(VURL + '?_=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (v) {
+          clearTimeout(timer);
+          if (!v || !v.version) return;
+          if (num(v.version) > num(APP_VERSION) && lsGet(KEY) !== String(v.version)) show(v);
+        })
+        .catch(function () { clearTimeout(timer); });
+    } catch (e) { clearTimeout(timer); }
+  }
+
+  window.__tmUpdateCheck = check;   // خطاف للاختبار اليدوي
+
+  if (document.readyState === 'complete') setTimeout(check, 2000);
+  else addEventListener('load', function () { setTimeout(check, 2000); });
 })();
 </script>
 </body>
